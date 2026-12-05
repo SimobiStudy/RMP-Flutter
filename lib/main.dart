@@ -3,6 +3,7 @@ import 'dart:developer';
 import 'package:app_links/app_links.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_application_1/AdditionalComponents/NotificationService.dart';
 import 'package:flutter_application_1/Supabase/supabaseAuthComponent.dart';
 import 'package:flutter_application_1/firebase.dart';
 import 'package:flutter_application_1/firebaseAuthComponent.dart';
@@ -22,6 +23,9 @@ Future<void> main() async {
     publishableKey: 'sb_publishable_Sh7Hpa5DOfHfMg-gdl-oFA_dQFYVwif',
   );
 
+  NotificationService.initialize();
+
+  await NotificationService.startRepeating();
 
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
 
@@ -93,8 +97,12 @@ class MyAppState extends State<MyApp>
 class MyHomePage extends StatelessWidget {
   const MyHomePage({super.key});
 
+  
+
+  
   @override
   Widget build(BuildContext context) {
+    
     return Scaffold(
       appBar: AppBar(title: const Text('Гл. меню')),
       body: Center(

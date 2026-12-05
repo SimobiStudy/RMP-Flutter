@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+
 import 'package:crypto/crypto.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_application_1/AdditionalComponents/AddMenu.dart';
@@ -21,13 +22,24 @@ class _SupabasePageState extends State<SupabasePage> {
 
   StreamSubscription<List<Map<String, dynamic>>>? _realtimeSubscription;
   StreamSubscription<List<Map<String, dynamic>>>? _usersControllerSubscription;
-  List<Map<String, dynamic>> _users = const [];
+  List<Map<String, dynamic>> _users = [];
   String? _serverError;
   bool _isRealtimeEnabled = false;
   bool _isLoading = false;
   bool _isSaving = false;
+  bool _canDelete = false;
+
+  int? selectedItemIndex = 0;
 
   SupabaseClient get _supabase => Supabase.instance.client;
+
+  void initAsync() async {
+    var tempCanDel = await canDeleteCheck();
+    setState(() {
+      _canDelete = tempCanDel;
+    });
+    
+  }
 
   @override
   void initState() {
@@ -51,7 +63,9 @@ class _SupabasePageState extends State<SupabasePage> {
       return;
     }
 
-    fetchData();
+    
+    initAsync();
+    //fetchData();
   }
 
   Future<void> fetchData() async {
@@ -148,6 +162,37 @@ class _SupabasePageState extends State<SupabasePage> {
     }
   }
 
+  void deleteData(int? id) async {
+    if (id == null) return;
+
+    setState(() {
+      _isSaving = true;
+      _serverError = null;
+    });
+
+    try {
+    await _supabase.from("Users").delete().eq('id', _users[id]['id']);
+
+    if (!mounted) return;
+      if (!_isRealtimeEnabled) {
+        await fetchData();
+      }
+
+    }
+      catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _serverError = error.toString();
+      });
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isSaving = false;
+        });
+      }
+    }
+  }
+
   @override
   void dispose() {
     _realtimeSubscription?.cancel();
@@ -167,9 +212,51 @@ class _SupabasePageState extends State<SupabasePage> {
       return;
   }
 
+  Future<bool> canDeleteCheck() async
+  {
+    if (_supabase.auth.currentUser == null)
+      {return false;}
+    
+    var rolePg = await _supabase.from("Roles").select('role').eq('id', _supabase.auth.currentUser!.id).maybeSingle();
+    print(await _supabase.from("Roles").select('role'));
+    print('\n');
+  if (rolePg == null) {
+    return false;
+  }
+
+
+
+    var role = rolePg['role'];
+
+    return role == "admin";
+  }
+
+
+  bool _isAscending = false;
+
+  void _sortUsers()
+  {
+    _isAscending = !_isAscending;
+    setState(() {
+      _isLoading = true;
+    });
+
+    _users.sort((a,b) {
+      
+      var aName = a['username']?.toString() ?? '';
+      var bName = b['username']?.toString() ?? '';
+
+      return _isAscending ? aName.compareTo(bName) : bName.compareTo(aName);
+    });
+
+     setState(() {
+      _isLoading = false;
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
-    final username = _supabase.auth.currentUser?.email;
+    final String? username = _supabase.auth.currentUser?.userMetadata?['full_name'] ?? _supabase.auth.currentUser?.email;
 
     return Scaffold(
       appBar: AppBar(
@@ -206,7 +293,19 @@ class _SupabasePageState extends State<SupabasePage> {
                     border: Border.all(color: Colors.black),
                   ),
                   clipBehavior: Clip.antiAlias,
-                  child: _isLoading
+                  child: Column(mainAxisSize: MainAxisSize.min
+                  ,children: [
+                    Container(padding: EdgeInsets.only(left: 10), child:
+                    Row(children: [
+                      Text("Users"),
+                      IconButton(
+                      icon: Icon((_isAscending) ? Icons.arrow_upward : Icons.arrow_downward),
+                      onPressed: _sortUsers,
+                      tooltip: 'Сортировать по имени',
+                      ),
+                    ],)),
+                    
+                    Expanded(child: _isLoading
                       ? const Center(child: CircularProgressIndicator())
                       : _users.isEmpty
                       ? Center(child: Text(_serverError ?? 'List is empty'))
@@ -214,19 +313,31 @@ class _SupabasePageState extends State<SupabasePage> {
                           thumbVisibility: true,
                           controller: _scrollbarController,
                           child: ListView.builder(
+                        
                             itemCount: _users.length,
                             itemBuilder: (context, index) {
-                              return ListTile(
+                              return Material(child:ListTile(
+                            
                                 dense: true,
-                                title: Text(
+                                selected: selectedItemIndex == index,
+                                selectedTileColor: Color.fromARGB(255, 144, 144, 144),
+                                title:  Text(
+          
                                   _users[index]['username']?.toString() ??
                                       'Unnamed user',
                                 ),
-                              );
+                                onTap: () => 
+                                {
+                                  setState(() {
+                                    selectedItemIndex = index;
+                                  })
+                                  
+                                },
+                              ));
                             },
                           ),
                         ),
-                ),
+          )])),
               
               const SizedBox(height: 12),
               Row(
@@ -243,6 +354,14 @@ class _SupabasePageState extends State<SupabasePage> {
                         ? null
                         : fetchData,
                     child: const Text('Fetch'),
+                  ),
+                  if (_canDelete) 
+    
+                  ElevatedButton(
+                    onPressed:  _isLoading
+                        ? null
+                        : () => { deleteData(selectedItemIndex) },
+                    child: const Text('Delete'),
                   ),
                 ],
               ),
