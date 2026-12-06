@@ -4,10 +4,11 @@ import 'package:app_links/app_links.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_application_1/AdditionalComponents/NotificationService.dart';
+import 'package:flutter_application_1/HTTP/HttpPage.dart';
 import 'package:flutter_application_1/Supabase/supabaseAuthComponent.dart';
-import 'package:flutter_application_1/firebase.dart';
-import 'package:flutter_application_1/firebaseAuthComponent.dart';
-import 'package:flutter_application_1/firebase_options.dart';
+import 'package:flutter_application_1/AdditionalComponents/firebase.dart';
+import 'package:flutter_application_1/AdditionalComponents/firebaseAuthComponent.dart';
+import 'package:flutter_application_1/AdditionalComponents/firebase_options.dart';
 import 'package:flutter_application_1/Supabase/supabase.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -24,8 +25,6 @@ Future<void> main() async {
   );
 
   NotificationService.initialize();
-
-  await NotificationService.startRepeating();
 
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
 
@@ -89,6 +88,7 @@ class MyAppState extends State<MyApp>
         '/supabase/auth': (context) => const SupabaseAuthPage(),
         '/firebase': (context) => const FirebasePage(),
         '/firebase/auth': (context) => const FirebaseAuthPage(),
+        '/http_page': (context) => const HttpPage()
       },
     );
   }
@@ -97,7 +97,6 @@ class MyAppState extends State<MyApp>
 class MyHomePage extends StatelessWidget {
   const MyHomePage({super.key});
 
-  
 
   
   @override
@@ -117,6 +116,10 @@ class MyHomePage extends StatelessWidget {
             ElevatedButton(
               onPressed: () => Navigator.pushNamed(context, '/firebase'),
               child: Text('Firebase'),
+            ),
+            ElevatedButton(
+              onPressed: () => Navigator.pushNamed(context, '/http_page'),
+              child: Text('HTTP TEST'),
             ),
           ],
         ),
