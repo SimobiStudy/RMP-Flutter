@@ -34,13 +34,24 @@ Future<void> main() async {
 
 
   print("Id: " + await FirebaseInstallations.instance.getId());
-  print("Token: " + await FirebaseInstallations.instance.getToken());
 
   final notificationSettings = await FirebaseMessaging.instance.requestPermission(provisional: true);
 
   final messaging = FirebaseMessaging.instance;
 
+messaging.onRegistered
+    .listen((String installationId) {
+      print("FID:" + installationId);
+    })
+    .onError((err) {
+      // Error getting Firebase Installation ID.
+    });
 
+// Required on Web, and on Android/Apple if auto-initialization is disabled.
+await messaging.register(
+  // Optional on Web (ignored on Android and Apple platforms)
+  vapidKey: "BC3Nii3ysAnZu6r6kwwx24ppSh2a4rZvgg18MUZIXOdMremJmHM2umPt2yAJp5h69UCUKMZ-dQR44UmhW1g0bJQ",
+);
 
   runApp(const MyApp());
 }
