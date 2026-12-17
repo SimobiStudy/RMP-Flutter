@@ -1,7 +1,9 @@
 import 'dart:developer';
 
 import 'package:app_links/app_links.dart';
+import 'package:firebase_app_installations/firebase_app_installations.dart';
 import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_application_1/AdditionalComponents/NotificationService.dart';
 import 'package:flutter_application_1/HTTP/HttpPage.dart';
@@ -24,9 +26,21 @@ Future<void> main() async {
     publishableKey: 'sb_publishable_Sh7Hpa5DOfHfMg-gdl-oFA_dQFYVwif',
   );
 
-  NotificationService.initialize();
+  //NotificationService.initialize();
+
+  
 
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+
+
+  print("Id: " + await FirebaseInstallations.instance.getId());
+  print("Token: " + await FirebaseInstallations.instance.getToken());
+
+  final notificationSettings = await FirebaseMessaging.instance.requestPermission(provisional: true);
+
+  final messaging = FirebaseMessaging.instance;
+
+
 
   runApp(const MyApp());
 }
